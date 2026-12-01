@@ -92,11 +92,23 @@ function choose(j){const q=deck()[answers.length];answers.push(q[1][j]);question
 function back(){answers.pop();rounds=[];question()}
 function writeQuestion(i){
  if(i===3){rounds=[];compareNext();return}
- show(meter(16+i)+guide(prompts[i][0],['listen','think','listen'][i])+'<label for="entry">名前は書かずに、一言で大丈夫。思い浮かばなければ「特になし」で進めるよ。</label><textarea id="entry" maxlength="160" rows="3" placeholder="例：'+prompts[i][1]+'"></textarea><button class="primary" onclick="saveStory('+i+')">'+(i===2?'一字を探す':'次へ →')+'</button><button class="back" onclick="returnStory('+i+')">← 前の質問</button>');
- document.getElementById('entry').value=written[i]||'';
+ show(meter(16+i)+guide(prompts[i][0],['listen','think','listen'][i])+'<label for="entry">名前は書かずに、一言で大丈夫。思い浮かばなければ「特になし」で進めるよ。</label><textarea id="entry" aria-describedby="entryHint" oninput="updateEntryHint()" maxlength="160" rows="3" placeholder="例：'+prompts[i][1]+'"></textarea><p id="entryHint" class="muted" aria-live="polite"></p><button class="primary" onclick="saveStory('+i+')">'+(i===2?'一字を探す':'次へ →')+'</button><button class="back" onclick="returnStory('+i+')">← 前の質問</button>');
+ document.getElementById('entry').value=written[i]||'';updateEntryHint();
+}
+function updateEntryHint(){
+ const field=document.getElementById('entry');
+ field.setCustomValidity('');
+ const error=field.value.trim()?storyError(field.value):'';
+ document.getElementById('entryHint').textContent=error;
 }
 function returnStory(i){written[i]=document.getElementById('entry').value; i?writeQuestion(i-1):back()}
-function saveStory(i){const e=document.getElementById('entry');if(!e.value.trim()){e.setCustomValidity('一言入力してください。');e.reportValidity();e.oninput=()=>e.setCustomValidity('');return}written[i]=e.value.trim();writeQuestion(i+1)}
+function saveStory(i){
+ const field=document.getElementById('entry');
+ const error=storyError(field.value);
+ field.setCustomValidity(error);
+ if(error){document.getElementById('entryHint').textContent=error;field.reportValidity();return}
+ written[i]=field.value.trim();writeQuestion(i+1);
+}
 function adjustedYear(entries){
  const a=analyzeYear(entries);for(const x of a.pool){for(const r of rounds){if(r.winner===x.g)x.v+=3;if(r.loser===x.g)x.v-=6}}
  a.pool.sort((u,v)=>v.v-u.v||v.specific-u.specific||u.g.localeCompare(v.g,'ja'));return a;
@@ -112,21 +124,90 @@ function pickGlyph(i){rounds.push({winner:pendingPair[i].g,loser:pendingPair[1-i
 const semanticWords={"挑": {"挑": "挑戦"}, "新": {"挑": "新しい経験"}, "冒": {"挑": "冒険"}, "勇": {"挑": "勇気"}, "試": {"挑": "試み"}, "開": {"挑": "開拓"}, "縁": {"縁": "人との縁"}, "友": {"縁": "友情"}, "仲": {"縁": "仲間"}, "絆": {"縁": "絆"}, "結": {"縁": "結び"}, "出": {"縁": "出会い"}, "実": {"実": "実り"}, "勝": {"実": "勝利"}, "達": {"実": "達成"}, "成": {"実": "成果"}, "果": {"実": "結果"}, "功": {"実": "成功"}, "満": {"実": "満足", "笑": "満足"}, "穏": {"穏": "穏やかさ"}, "安": {"穏": "安心"}, "平": {"穏": "平穏"}, "静": {"穏": "静けさ"}, "温": {"穏": "温かさ"}, "日": {"穏": "日常"}, "積": {"積": "積み重ね"}, "続": {"積": "継続"}, "努": {"積": "努力"}, "練": {"積": "練習"}, "根": {"積": "根気"}, "耐": {"積": "忍耐"}, "彩": {"彩": "彩り"}, "趣": {"彩": "趣味"}, "好": {"彩": "好きなこと"}, "美": {"彩": "美しさ"}, "音": {"彩": "音楽"}, "色": {"彩": "色彩"}, "整": {"整": "整理"}, "習": {"整": "習慣"}, "規": {"整": "規則"}, "調": {"整": "調整"}, "改": {"整": "改善"}, "清": {"整": "清潔"}, "知": {"知": "知識"}, "学": {"知": "学び"}, "悟": {"知": "理解"}, "発": {"知": "発見"}, "識": {"知": "認識"}, "研": {"知": "研究"}, "転": {"転": "転機"}, "変": {"転": "変化"}, "移": {"転": "移り変わり"}, "換": {"転": "転換"}, "革": {"転": "改革"}, "歩": {"歩": "歩み"}, "進": {"歩": "前進"}, "道": {"歩": "道のり"}, "前": {"歩": "前向き"}, "越": {"歩": "乗り越える"}, "途": {"歩": "途中"}, "休": {"休": "休息"}, "息": {"休": "一息"}, "暇": {"休": "余暇"}, "悠": {"休": "ゆったり"}, "閑": {"休": "静かな時間"}, "緩": {"休": "緩やかさ"}, "笑": {"笑": "笑顔"}, "楽": {"笑": "楽しさ"}, "喜": {"笑": "喜び"}, "悦": {"笑": "喜悦"}, "享": {"笑": "享受"}, "顔": {"笑": "笑顔"}, "え": {"笑": "笑顔"}, "J": {"笑": "Joy（喜び）"}, "j": {"笑": "Joy（喜び）"}, "支": {"支": "支え"}, "助": {"支": "助け"}, "援": {"支": "応援"}, "感": {"支": "感謝"}, "恩": {"支": "恩恵"}, "労": {"支": "ねぎらい"}, "迷": {"迷": "迷い"}, "問": {"迷": "問い"}, "考": {"迷": "思考"}, "悩": {"迷": "悩み"}, "探": {"迷": "探求"}, "思": {"迷": "思索"}, "和": {"和": "調和"}, "協": {"和": "協力"}, "共": {"和": "共に過ごす"}, "譲": {"和": "譲り合い"}, "尊": {"和": "尊重"}, "輪": {"和": "人の輪"}, "選": {"選": "選択"}, "決": {"選": "決断"}, "自": {"選": "自分の意思"}, "意": {"選": "意思"}, "定": {"選": "決定"}, "断": {"選": "決断"}, "芽": {"芽": "芽生え"}, "育": {"芽": "成長"}, "伸": {"芽": "伸び"}, "若": {"芽": "若さ"}, "萌": {"芽": "萌芽"}, "増": {"芽": "増加"}};
 
 const individualMeaning={"挑": "難しいことにも踏み出す姿勢", "新": "これまでになかった経験との出会い", "冒": "未知の世界へ踏み込むこと", "勇": "不安があっても行動する勇気", "試": "実際に試して可能性を確かめること", "開": "新しい道を切り開くこと", "縁": "偶然の出会いから生まれるつながり", "友": "友人との関係", "仲": "仲間と関わる時間", "絆": "人と人との結び付き", "結": "関係や経験が結び付くこと", "出": "新しい出会い", "実": "取り組みが実を結ぶこと", "勝": "勝利という結果", "達": "目標に届くこと", "成": "取り組みを成し遂げること", "果": "行動から生まれた結果", "功": "努力による成果", "満": "心が満たされること", "穏": "落ち着いて過ごせる時間", "安": "安心できること", "平": "波風の少ない日々", "静": "静かに過ごす時間", "温": "人や日常の温かさ", "日": "何気ない毎日の価値", "積": "小さな取り組みの積み重ね", "続": "途中でやめずに続けること", "努": "目標に向けて力を尽くすこと", "練": "繰り返し練習して磨くこと", "根": "根気よく取り組む姿勢", "耐": "難しさに耐えながら進むこと", "彩": "経験が日々に添える彩り", "趣": "興味を持って楽しむこと", "好": "好きなものを大切にすること", "美": "美しさに心を動かされること", "音": "音や音楽を楽しむこと", "色": "多彩な経験", "整": "生活や気持ちを整えること", "習": "繰り返しによって身につく習慣", "規": "生活のきまり", "調": "状況に合わせて調整すること", "改": "よりよい方法に改めること", "清": "すっきり整えること", "知": "知らなかったことを知る喜び", "学": "経験から学ぶこと", "悟": "物事の意味に気付くこと", "発": "新しい発見", "識": "物事への認識を深めること", "研": "じっくり調べて理解を深めること", "転": "方向が変わる転機", "変": "以前とは異なる変化", "移": "状況が移り変わること", "換": "方法や視点を切り換えること", "革": "従来のやり方を改めること", "歩": "一歩ずつ進む過程", "進": "目標に向けて前に進むこと", "道": "これまでたどってきた道のり", "前": "これからに目を向けること", "越": "困難を乗り越えること", "途": "まだ続いている過程", "休": "休む時間を大切にすること", "息": "一息つくこと", "暇": "自由に使える時間", "悠": "ゆとりを持って過ごすこと", "閑": "静かで落ち着いた時間", "緩": "急がず緩やかに進むこと", "笑": "笑顔になれるひととき", "楽": "楽しみを味わうこと", "喜": "うれしい出来事への喜び", "悦": "心から喜ぶこと", "享": "楽しみを受け取って味わうこと", "顔": "笑顔で過ごす時間", "え": "笑顔の「え」という音の連想", "J": "Joy（喜び）の頭文字", "j": "Joy（喜び）の頭文字", "支": "互いに支えること", "助": "助けを得たり届けたりすること", "援": "応援すること", "感": "感謝の気持ち", "恩": "受けた親切", "労": "取り組みへのねぎらい", "迷": "答えがすぐに出ないこと", "問": "疑問を持つこと", "考": "じっくり考えること", "悩": "難しいことに向き合うこと", "探": "答えや可能性を探すこと", "思": "思いを巡らせること", "和": "違いを受け止め調和すること", "協": "力を合わせること", "共": "経験を共にすること", "譲": "互いに譲り合うこと", "尊": "相手の考えを尊重すること", "輪": "人とのつながりが広がること", "選": "自分で選ぶこと", "決": "決心すること", "自": "自分の意思を大切にすること", "意": "自分の考えを持つこと", "定": "方向を定めること", "断": "迷いの中で決断すること", "芽": "新しい可能性の芽生え", "育": "時間をかけて育つこと", "伸": "できることが伸びること", "若": "新鮮な可能性", "萌": "新しいものが芽生えること", "増": "できることや経験が増えること"};
+// Recognize classroom vocabulary before using a Latin-script token as evidence.
+const storyWords=new Set(('ai ict it pc sns sdgs ar vr qr dna led nhk usj usa uk pe alt '+
+ 'english japanese math maths science history geography arts art music sports sport '+
+ 'tennis badminton soccer football basketball volleyball baseball softball swimming swim running marathon dance dancing ballet rugby hockey skiing skateboarding table ping pong track field relay '+
+ 'piano guitar bass brass band drums violin flute choir singing song concert live jazz pop rock solo '+
+ 'minecraft scratch python javascript html css coding programming robot robotics lego youtube switch nintendo splatoon pokemon '+
+ 'team teams club clubs game games match tournament festival school trip camp class friends friend family mother father sister brother dog cat '+
+ 'i we my our the a an to at for in on with and of is was were had have went made won got did played play practiced practice tried learned learnt loved enjoyed joined read books book reading writing drawing painting cooking '+
+ 'happy fun sad excited tired proud joy love thanks thank you dream goal challenge effort peace smile hope growth teamwork '+
+ 'bunkasai taiikusai bukatsu benkyou benkyo shuugakuryokou tanoshikatta ureshikatta').split(/\s+/));
+function knownStoryWords(part){
+ const normalized=part.normalize('NFKC');
+ if(/^[A-Za-z]$/.test(normalized.trim()))return true;
+ const tokens=normalized.match(/[A-Za-z]+[A-Za-z0-9]*/g)||[];
+ return tokens.every(token=>storyWords.has(token.toLowerCase()));
+}
+const noStory=value=>/^(?:(?:特に|とくに)(?:は)?(?:なし|無し|ない|ありません|ないです)|なし|無し|わからない|分からない)[。！!\s]*$/u.test(value.trim());
+const kanaFold=value=>value.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const familiarJapanese=new Set(('ぶかつ べんきょう がっこう ともだち せんせい かぞく きょうだい おかあさん おとうさん おばあちゃん おじいちゃん みんな ひとり いっしょ まいにち れんしゅう しあい たいかい うんどうかい ぶんかさい たいいくさい がっしょう しゅうがくりょこう りょこう えんそく おまつり まつり たのしい たのし たのしかっ うれしい うれし うれしかっ くやしい くやし くやしかっ かなしい さびしい つらい しんどい こわい むずかしい よかった でき できる できた がんば がんばっ がんばる やった やって やりきっ やりたい わらっ うたっ はしっ およい あそん あきらめ つづけ たべ つくっ かい かけ かいもの さんぽ おしゃべり ねこ いぬ わんこ うさぎ すし こつこつ わくわく どきどき ほっと のんびり ありがとう  めっちゃ とても すごく ちょっと もっと また はじめて いちばん すき きらい ほしい まけ かった なかよく なれ なる なっ うまく いっぱい たくさん できなかっ くやしかっ やっ つけ つけた きょう きのう ひとつ つぎ すこし うまかっ おもしろかっ ありがとう ひさしぶり たのしみ ピアノ ギター ドラム バンド サッカー テニス バスケ バレー バドミントン リレー ダンス サーブ スマッシュ ゲーム アニメ マンガ コンサート ライブ テスト キャンプ プール スキー スケート ボランティア スマホ アプリ プログラミング ラーメン カレー 体育祭 合唱祭 文化祭 修学旅行 部活 朝練 推し活 部活動 宿題 友達 餃子').split(/\s+/).map(kanaFold));
+for(const data of Object.values(kanjiData)){
+ for(const example of data.e||[])for(const word of example.split(/[，、]/)){
+  if(word.length>=2)familiarJapanese.add(kanaFold(word));
+ }
+}
+const grammarParts=new Set('を は が と で も に の へ や から まで より だけ たり ながら けど けれど です でした ます ました ません した して する た だ った んだ って んで て で ない なかった かった くて しくて しく になった ように こと たい いる いた られた れた させた ったり めて め のあと あと ある みたい み しさ さ'.split(' '));
+function readableKana(run,attached=false){
+ const word=kanaFold(run);
+ // At least one content word must be present. Particles alone carry no evidence.
+ const reachable=new Set([0]);
+ let content=false;
+ for(let i=0;i<word.length;i++){
+  if(!reachable.has(i))continue;
+  for(let end=i+1;end<=word.length;end++){
+   const piece=word.slice(i,end);
+   if(piece.length>=2&&familiarJapanese.has(piece)){reachable.add(end);content=true}
+   else if(grammarParts.has(piece))reachable.add(end);
+  }
+ }
+ return (content||attached)&&reachable.has(word.length);
+}
+const jpSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function readableJapanese(value){
+ const runs=value.normalize('NFKC').match(/[ぁ-ゖァ-ヺー]+|[\p{Script=Han}々]+/gu)||[];
+ let content=false;
+ for(const run of runs){
+  if(/^\p{Script=Han}/u.test(run)){
+   if(run.length>1&&!familiarJapanese.has(run)&&jpSegmenter){
+    const words=[...jpSegmenter.segment(run)];
+    if(words.length===run.length&&run.length>=3)return false;
+   }
+   content=true;continue;
+  }
+  if(readableKana(run,runs.some(r=>/^\p{Script=Han}/u.test(r)))){content=true;continue}
+  if(/[ァ-ヺ]/u.test(run)&&jpSegmenter&&[...jpSegmenter.segment(run)].every(x=>familiarJapanese.has(kanaFold(x.segment)))){content=true;continue}
+  // Inflected endings and particles may attach to a kanji stem.
+  if(runs.some(r=>/^\p{Script=Han}/u.test(r))&&(run.length<=2||grammarParts.has(run)||/^(?:[ぁ-ん]{1,2})(?:った|って|んだ|いた|いて|けた|れた|した|します|ました|しい|しかった|ません|かった|たい|わった)(?:です|こと)?$/u.test(run)))continue;
+  return false;
+ }
+ return content||(/[\p{Script=Latin}]/u.test(value)&&runs.length>0&&knownStoryWords(value)&&runs.every(r=>grammarParts.has(r)));
+}
+function storyParts(value){
+ return value.trim().split(/(?<=[。！？!?、，,])|\n+/u).filter(p=>/[\p{L}\p{N}\p{S}]/u.test(p));
+}
+function storyError(value){
+ if(noStory(value))return '';
+ const parts=storyParts(value);
+ if(!parts.length||parts.some(p=>!usableStoryPart(p)))return '出来事や気持ちを日本語で一言書いてね。例「部活」「くやしかった」。思い浮かばないときは「特になし」で進めるよ。';
+ return '';
+}
 function usableStoryPart(part){
  const key=part.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
- if(!key||/^\d+$/.test(key))return false;
+ if(!key||/^\d+$/.test(key)||!knownStoryWords(part))return false;
  if(/^(?:あ+|う+|え+|ん+|w+|笑)+$/u.test(key)&&key.length>=3)return false;
  if(/^(?:(?:特に|とくに)(?:は)?(?:なし|無し|ない|ありません|思いつかない)|なし|無し|ない|不明|普通|わかんない|分かんない|わからん|分からん|わからない|分からない|知らん|しらん|適当|てきとう|思いつかない|覚えてない|ありません|ないです)(?:です|でした)?$/.test(key))return false;
  if(/^(.)\1+$/u.test(key)||/^(.{1,4})\1{2,}$/u.test(key))return false;
  if(/^(?:asdf\w*|qwert\w*|zxcv\w*|abc(?:d(?:e(?:f)?)?)?|123abc|あいうえお|あかさたな|てすと送信|テスト入力|test)$/i.test(key))return false;
  if(/^[a-z]{5,}$/.test(key)&&!/[aeiouy]/.test(key)&&part.trim()!==part.trim().toUpperCase())return false;
- return /[\p{L}\p{N}]/u.test(key);
+ return readableJapanese(part);
 }
 function storyEntries(){
  return written.map((value,i)=>{
-  if(['＋','+'].includes((value||'').trim()))return {i,t:value.trim()};
-  const parts=(value||'').trim().split(/(?<=[。！？!?])|\n+/u);
-  return {i,t:parts.filter(usableStoryPart).join('').trim()};
+  if(!value||noStory(value))return {i,t:''};
+  const parts=storyParts(value);
+  return {i,t:parts.filter(usableStoryPart).join('').replace(/[、，,]+$/u,'').trim()};
  }).filter(e=>e.t);
 }
 
